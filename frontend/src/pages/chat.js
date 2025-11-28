@@ -15,10 +15,27 @@ export default function Chat() {
   const [isTyping, setIsTyping] = useState(false);
   const [typingUser, setTypingUser] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
+  
+  // Music states
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [currentSong, setCurrentSong] = useState(null);
+  const [volume, setVolume] = useState(0.5);
+  
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const audioRef = useRef(null);
   const navigate = useNavigate();
+
+  // Sample songs - you can add more or replace these
+  const songs = [
+    {
+      id: 1,
+      title: "tchalmi9 Vibes",
+      url: "/songs/tchalmi9.mp3", // Replace with your actual song path
+      artist: "Background Music"
+    }
+  ];
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -48,7 +65,7 @@ export default function Chat() {
     
     // Initialize Socket.IO connection - FIXED VERSION
     socketRef.current = io(API_BASE_URL, {
-      transports: ['websocket', 'polling'], // Add explicit transports
+      transports: ['websocket', 'polling'],
       auth: {
         token: storedToken
       }
@@ -128,7 +145,54 @@ export default function Chat() {
     fetchMessages();
   }, [token]);
 
-  // Send message handler - FIXED VERSION
+  // Music controls
+  const toggleMusic = () => {
+    if (isMusicPlaying) {
+      audioRef.current.pause();
+      setIsMusicPlaying(false);
+    } else {
+      // If no song is selected, select the first one
+      if (!currentSong) {
+        setCurrentSong(songs[0]);
+        audioRef.current.src = songs[0].url;
+      }
+      audioRef.current.volume = volume;
+      audioRef.current.play().catch(error => {
+        console.error("Error playing audio:", error);
+        setIsMusicPlaying(false);
+      });
+      setIsMusicPlaying(true);
+    }
+  };
+
+  const selectSong = (song) => {
+    const wasPlaying = isMusicPlaying;
+    
+    if (wasPlaying) {
+      audioRef.current.pause();
+    }
+    
+    setCurrentSong(song);
+    audioRef.current.src = song.url;
+    audioRef.current.volume = volume;
+    
+    if (wasPlaying) {
+      audioRef.current.play().catch(error => {
+        console.error("Error playing audio:", error);
+        setIsMusicPlaying(false);
+      });
+    }
+  };
+
+  const handleVolumeChange = (e) => {
+    const newVolume = parseFloat(e.target.value);
+    setVolume(newVolume);
+    if (audioRef.current) {
+      audioRef.current.volume = newVolume;
+    }
+  };
+
+  // Send message handler
   const handleSend = async (e) => {
     e.preventDefault();
     if (!text.trim()) {
@@ -202,6 +266,9 @@ export default function Chat() {
     if (socketRef.current) {
       socketRef.current.disconnect();
     }
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
     localStorage.removeItem("username");
@@ -221,6 +288,17 @@ export default function Chat() {
 
   return (
     <div className="fade-in" style={styles.container}>
+      {/* Hidden audio element */}
+      <audio 
+        ref={audioRef} 
+        loop
+        onEnded={() => setIsMusicPlaying(false)}
+        onError={() => {
+          console.error("Error playing audio");
+          setIsMusicPlaying(false);
+        }}
+      />
+      
       {/* Header */}
       <header className="glass" style={styles.header}>
         <div style={styles.headerContent}>
@@ -236,6 +314,36 @@ export default function Chat() {
             </div>
           </div>
           <div style={styles.headerRight}>
+            {/* Music Controls */}
+            <div style={styles.musicControls}>
+              <button 
+                onClick={toggleMusic}
+                className="btn btn-secondary"
+                style={styles.musicButton}
+                title={isMusicPlaying ? "Pause Music" : "Play Music"}
+              >
+                {isMusicPlaying ? "🔊" : "🔈"}
+              </button>
+              
+              {isMusicPlaying && currentSong && (
+                <div style={styles.musicInfo}>
+                  <span style={styles.nowPlaying}>
+                    Now Playing: {currentSong.title}
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.1"
+                    value={volume}
+                    onChange={handleVolumeChange}
+                    style={styles.volumeSlider}
+                    title="Volume"
+                  />
+                </div>
+              )}
+            </div>
+            
             <span style={styles.welcome}>Welcome, {username}</span>
             <button 
               onClick={handleLogout}
@@ -266,6 +374,31 @@ export default function Chat() {
             {onlineUsers.length === 0 && (
               <p style={styles.noUsers}>No users online</p>
             )}
+          </div>
+
+          {/* Music Playlist */}
+          <div style={styles.playlistSection}>
+            <h4 style={styles.playlistTitle}>Background Music</h4>
+            <div style={styles.playlist}>
+              {songs.map(song => (
+                <div
+                  key={song.id}
+                  style={{
+                    ...styles.songItem,
+                    ...(currentSong?.id === song.id ? styles.activeSong : {})
+                  }}
+                  onClick={() => selectSong(song)}
+                >
+                  <div style={styles.songInfo}>
+                    <span style={styles.songTitle}>{song.title}</span>
+                    <span style={styles.songArtist}>{song.artist}</span>
+                  </div>
+                  {currentSong?.id === song.id && isMusicPlaying && (
+                    <div style={styles.playingIndicator}>▶️</div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </aside>
 
@@ -314,9 +447,9 @@ export default function Chat() {
             {isTyping && (
               <div style={styles.typingIndicator}>
                 <div style={styles.typingDots}>
-                  <span></span>
-                  <span></span>
-                  <span></span>
+                  <span style={styles.typingDotsSpan}></span>
+                  <span style={styles.typingDotsSpan}></span>
+                  <span style={styles.typingDotsSpan}></span>
                 </div>
                 <span style={styles.typingText}>{typingUser} is typing...</span>
               </div>
@@ -416,6 +549,32 @@ const styles = {
     alignItems: "center",
     gap: "16px",
   },
+  musicControls: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  musicButton: {
+    padding: "8px 12px",
+    fontSize: "14px",
+    minWidth: "auto",
+  },
+  musicInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+  },
+  nowPlaying: {
+    fontSize: "12px",
+    color: "var(--text-secondary)",
+  },
+  volumeSlider: {
+    width: "80px",
+    height: "4px",
+    background: "var(--border)",
+    borderRadius: "2px",
+    outline: "none",
+  },
   welcome: {
     color: "var(--text-secondary)",
     fontSize: "14px",
@@ -448,6 +607,7 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: "12px",
+    marginBottom: "20px",
   },
   userItem: {
     display: "flex",
@@ -473,6 +633,51 @@ const styles = {
     color: "var(--text-secondary)",
     fontSize: "14px",
     textAlign: "center",
+  },
+  playlistSection: {
+    borderTop: "1px solid var(--border)",
+    paddingTop: "20px",
+  },
+  playlistTitle: {
+    fontSize: "14px",
+    fontWeight: "600",
+    marginBottom: "12px",
+    color: "var(--text-primary)",
+  },
+  playlist: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+  },
+  songItem: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "8px 12px",
+    borderRadius: "8px",
+    background: "var(--bg-tertiary)",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+  },
+  activeSong: {
+    background: "linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))",
+  },
+  songInfo: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
+  },
+  songTitle: {
+    fontSize: "12px",
+    fontWeight: "500",
+    color: "var(--text-primary)",
+  },
+  songArtist: {
+    fontSize: "10px",
+    color: "var(--text-secondary)",
+  },
+  playingIndicator: {
+    fontSize: "10px",
   },
   messagesContainer: {
     flex: 1,

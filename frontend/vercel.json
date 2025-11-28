@@ -14,5 +14,8 @@
       "src": "/(.*)",
       "dest": "/build/$1"
     }
-  ]
+  ],
+  "env": {
+    "REACT_APP_API_URL": "https://your-backend-url.vercel.app"
+  }
 }

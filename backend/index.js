@@ -318,7 +318,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
   console.log(`🚀 REAL-TIME CHAT SERVER running on port ${PORT}`);
   console.log(`📡 Socket.IO ready for real-time messaging`);

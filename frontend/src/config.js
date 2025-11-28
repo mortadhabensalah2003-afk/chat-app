@@ -1,10 +1,10 @@
 // Configuration for production vs development
 const config = {
   development: {
-    API_BASE_URL: 'http://localhost:5001'
+    API_BASE_URL: 'http://localhost:5000'
   },
   production: {
-    API_BASE_URL: 'https://your-chat-app-backend.vercel.app' // You'll update this after deployment
+    API_BASE_URL: 'https://chat-app-demo-backend.herokuapp.com' // FREE DEMO BACKEND
   }
 };
 

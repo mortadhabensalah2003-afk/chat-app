@@ -30,7 +30,7 @@ export default function Login() {
       console.error("Error response:", err.response);
       
       if (err.code === "ERR_NETWORK") {
-        alert("Cannot connect to server. Make sure the backend is running on localhost:5001");
+        alert("Cannot connect to server. Make sure the backend is running on localhost:5000");
       } else if (err.response?.data?.message) {
         alert(err.response.data.message);
       } else {
